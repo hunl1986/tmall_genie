@@ -54,7 +54,7 @@
         },
         "data_description": {
           "mobile": "11 位手机号，用作条目名称",
-          "authinfo_text": "粘贴包含 accessToken 的 JSON，例如 {\"accessToken\":\"…\",\"userId\":\"…\"}"
+          "authinfo_text": "粘贴包含 accessToken 的完整 JSON（含 accessToken、userId 等字段）"
         }
       },
       "sms": {
@@ -214,7 +214,7 @@
         },
         "properties": {
           "name": "属性",
-          "description": "属性字典，例如 {\"powerstate\": \"on\"}"
+          "description": "属性字典：键为属性名，值为目标值，例如把 powerstate 设为 on"
         }
       }
     },

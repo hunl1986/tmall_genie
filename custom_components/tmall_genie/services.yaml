@@ -8,8 +8,8 @@ send_property:
       example: "a1B2c3D4e5"
     properties:
       name: 属性
-      description: 属性字典，例如 {"powerstate": "on"}
-      example: {"powerstate": "on"}
+      description: 属性字典：键为属性名，值为目标值（例如 powerstate=on）
+      example: '{"powerstate": "on"}'
 
 refresh:
   name: 刷新状态
