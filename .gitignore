@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.pyo
+.DS_Store
+Thumbs.db
+*.zip
+
+# 逆向与探测产物（含账号/设备信息，不要提交）
+tools/dump/
+tools/*.log
+tools/*.zip
+tools/login_raw.json
+tools/login_state.json
+.hatest/
+dist/
