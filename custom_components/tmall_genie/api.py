@@ -26,7 +26,7 @@ import re
 import time
 import uuid
 from typing import Any
-from urllib.parse import unquote
+from urllib.parse import unquote, urlsplit, urlunsplit
 
 import aiohttp
 
@@ -100,6 +100,29 @@ class AuthError(TmallGenieError):
     """登录态失效，需要重新登录."""
 
 
+def clean_verify_url(url: str | None) -> str | None:
+    """把服务端给的风控地址收拾成能直接点开的链接.
+
+    mtop 有时回 ``https://h5api.m.taobao.com:443//h5/xxx`` 这种写法：
+    默认端口多余、路径里还多一条斜杠，部分浏览器/WebView 会当成坏链接。
+    """
+    if not url:
+        return url
+    try:
+        parts = urlsplit(url.strip())
+    except ValueError:  # 极少数畸形串，原样返回
+        return url
+    if not parts.scheme or not parts.netloc:
+        return url
+    netloc = parts.netloc
+    if parts.scheme == "https" and netloc.endswith(":443"):
+        netloc = netloc[:-4]
+    elif parts.scheme == "http" and netloc.endswith(":80"):
+        netloc = netloc[:-3]
+    path = re.sub(r"/{2,}", "/", parts.path) or "/"
+    return urlunsplit((parts.scheme, netloc, path, parts.query, parts.fragment))
+
+
 class NeedVerify(TmallGenieError):
     """触发淘宝风控，需要用户完成滑块/验证码.
 
@@ -117,7 +140,7 @@ class NeedVerify(TmallGenieError):
         denied: bool = False,
     ) -> None:
         super().__init__(message, ret=ret)
-        self.url = url
+        self.url = clean_verify_url(url)
         self.denied = denied
 
 
@@ -315,29 +338,6 @@ class MtopClient:
                     "_l_g_",
                 ):
                     self.cookies[name] = value.strip()
-
-    def update_cookies(self, cookies: dict[str, str]) -> None:
-        """并入浏览器那套「会话票据」，但**设备指纹保持集成自己那一套不变**.
-
-        实测结论（v1.4.2 回滚）：把发请求的设备指纹（utdid）换成浏览器的 ``cna``
-        之后，服务端持续返回「拒绝服务」。风控放行票只要求「请求仍来自一个稳定设备」，
-        并不要求沿用浏览器的设备号。所以这里**只取票据和签名 token**
-        （``x5sec`` / ``_m_h5_tk`` / ``_m_h5_tk_enc`` / ``sgcookie`` / ``unb`` / ``cookie2`` …），
-        ``cna`` 一律丢弃，``self.utdid`` 永不改动。
-        """
-        for name, value in (cookies or {}).items():
-            name = (name or "").strip()
-            if not name or value is None or not str(value).strip():
-                continue
-            if name.lower() == "cna":
-                # 浏览器设备号：带进请求就等于把设备指纹换成浏览器，直接丢掉
-                continue
-            self.cookies[name] = str(value).strip()
-
-    @property
-    def has_verify_pass(self) -> bool:
-        """是否已带上风控放行票（x5sec / 验证后种下的 sgcookie）."""
-        return bool(self.cookies.get("x5sec"))
 
     def _headers(self) -> dict[str, str]:
         return {

@@ -40,7 +40,6 @@ from .api import (
     NeedAuthInfo,
     NeedVerify,
     TmallGenieError,
-    cookie_to_string,
     device_label,
     gen_utdid,
     normalize_device,
@@ -49,7 +48,6 @@ from .api import (
 from .browser_cookie import (
     collect_taobao_cookies,
     describe as describe_browser_jar,
-    is_fresh as jar_is_fresh,
 )
 from .const import (
     CONF_AUTH_INFO,
@@ -82,8 +80,6 @@ CONF_USE_COOKIE = "use_cookie"
 CONF_USE_IMPORT = "use_import"
 CONF_USE_AUTHINFO = "use_authinfo"
 CONF_AUTHINFO_TEXT = "authinfo_text"
-CONF_VERIFY_COOKIE = "verify_cookie"
-CONF_X5SEC = "x5sec"
 
 LABEL_STYLE_NAMES = {
     "alias_model": "别名（型号）",
@@ -192,11 +188,9 @@ class TmallGenieConfigFlow(ConfigFlow, domain=DOMAIN):
         self._sms_sent: bool = False
         self._verify_url: str | None = None
         self._verify_denied: bool = False
-        # 本机浏览器（Firefox/Chrome/Edge）读到的整套淘宝 Cookie + 说明
+        # 本机浏览器（Firefox/Chrome/Edge）读到的淘宝票据，仅用于界面显示状态
         self._browser_jar: dict[str, str] = {}
         self._browser_note: str = ""
-        # 自动读票只自动重放一次，避免失败后来回跳
-        self._auto_jar_tried: bool = False
         self._retry_step: str = "sms_code"
         self._authinfo_error: str | None = None
         self._devices: dict[str, dict[str, Any]] = {}
@@ -430,7 +424,7 @@ class TmallGenieConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             if user_input.get(CONF_VERIFIED):
-                # 下一步自动把这次登录已经拿到的 Cookie 摆出来，只需补 x5sec
+                # 下一步只是确认屏：显示本机浏览器票据状态，提交即用自己的会话重新登录
                 return await self.async_step_verify_cookie()
             errors["base"] = "verify_not_done"
 
@@ -455,109 +449,60 @@ class TmallGenieConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_verify_cookie(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """「已完成验证」后的新界面：自动读本机浏览器的会话票据，直接登录.
+        """第二屏：确认「已经过完验证」，然后**用集成自己的会话重新登录**（v1.3.2 机制）.
 
-        ``x5sec`` 这张放行票在「过验证的那个浏览器会话」里，配套的是 ``_m_h5_tk``
-        签名 token 与 ``sgcookie`` / ``unb`` / ``cookie2`` 这些会话标记。
+        这一版不再把浏览器的 Cookie / x5sec 搬进请求里：
+        那是 v1.3.3–v1.4.1 的做法，实测会被服务端判定成「另一台设备」而持续返回
+        「拒绝服务」。回到 v1.3.2 的做法——验证由浏览器那边完成，集成这边只是
+        **重新发起一次登录**；如果仍被拦，会自动换一个设备指纹再试一次
+        （对应 App 里「再点一次登录」）。设备指纹始终是集成自产的 ``utdid``。
 
-        **设备指纹不动**（v1.4.2 回滚）：实测把发请求的 utdid 换成浏览器的 ``cna``
-        之后，服务端一直返回「拒绝服务」。所以这里只取票据与签名 token，
-        ``cna`` 会被 ``update_cookies()`` 直接丢弃，``utdid`` 始终是集成自己那套。
-
-        票新鲜（8 小时内）时**全自动**：进这一屏就直接重放，用户什么都不用粘；
-        自动化失败或读不到，才显示下面这个可编辑的表单兜底。
+        本机浏览器读到的东西只用于**显示状态**（有没有票、票是多久前签发的），
+        不参与任何请求。
         """
         errors: dict[str, str] = {}
-        client = self._client_or_new()
         jar, note = await self._async_read_browser_jar()
-
         if user_input is not None:
-            merged = parse_cookie_string(str(user_input.get(CONF_VERIFY_COOKIE) or ""))
-            x5 = str(user_input.get(CONF_X5SEC) or "").strip()
-            if x5:
-                if "=" in x5:
-                    merged.update(parse_cookie_string(x5))
-                else:
-                    merged["x5sec"] = x5
-            if merged:
-                merged = {
-                    name: value
-                    for name, value in merged.items()
-                    if (name or "").strip().lower() != "cna"
-                }
-            if merged:
-                client.update_cookies(merged)
-                _LOGGER.debug(
-                    "并入 Cookie %s 项，x5sec=%s",
-                    len(merged),
-                    "有" if client.has_verify_pass else "无",
-                )
             return await self._async_retry_after_verify(errors)
 
-        # ① 本机浏览器里有新鲜的票 → 直接自动重放（只试一次，失败就落到表单）
-        if jar and jar_is_fresh(jar) and not self._auto_jar_tried:
-            self._auto_jar_tried = True
-            _LOGGER.info("已自动读取本机浏览器淘宝 Cookie（%s），直接重放登录", note)
-            client.update_cookies(jar)
-            return await self._async_retry_after_verify(errors)
-
-        # ② 兜底：把「本次登录拿到的」和「本机浏览器的」合并好摆出来，可改可覆盖
-        merged_defaults = {
-            name: value
-            for name, value in {**client.cookies, **jar}.items()
-            if (name or "").strip().lower() != "cna"  # 浏览器设备号不参与请求
-        }
         return self.async_show_form(
             step_id="verify_cookie",
-            data_schema=vol.Schema(
-                {
-                    vol.Optional(
-                        CONF_VERIFY_COOKIE, default=cookie_to_string(merged_defaults)
-                    ): TextSelector(
-                        TextSelectorConfig(type=TextSelectorType.TEXT, multiline=True)
-                    ),
-                    vol.Optional(CONF_X5SEC): TextSelector(
-                        TextSelectorConfig(type=TextSelectorType.TEXT)
-                    ),
-                }
-            ),
+            data_schema=vol.Schema({}),
             errors=errors,
-            description_placeholders={
-                "count": str(len(merged_defaults)),
-                "has_x5sec": "已带上" if merged_defaults.get("x5sec") else "还没有",
-                "browser": describe_browser_jar(jar, note),
-            },
+            description_placeholders={"browser": describe_browser_jar(jar, note)},
         )
 
     async def _async_retry_after_verify(
         self, errors: dict[str, str]
     ) -> ConfigFlowResult:
-        """用**同一个**客户端重放原来的登录请求（Cookie 已在上一屏合并好）.
+        """重新发起一次登录（v1.3.2 机制：不搬浏览器 Cookie，被拦就换指纹再试一次）.
 
-        两条硬性要求（也是这个界面之前来回跳的根因）：
-        * 验证结果只对「发起验证的那个会话」有效，所以必须复用同一个 client
-          （同 utdid、同 cookie jar），新开客户端等于换了一台设备，必被再拦；
-        * 重放失败时就地显示中文原因并停住，不在「验证屏 ↔ 登录屏」之间来回跳。
+        对应 App 里「过完验证后回来再点一次登录」：验证结果由浏览器那边拿到，
+        集成这边用自己的会话（自产 ``utdid`` + 自己这轮攒下的 Cookie）再来一遍；
+        如果仍被拦，``_async_with_retry`` 会换一个设备指纹重试一次。
+        彻底失败时就地显示中文原因并停住，不在「验证屏 ↔ 登录屏」之间来回跳。
         """
         step = self._retry_step
-        client = self._client_or_new()
-        client.mobile = self._mobile
         try:
             if step == "password":
                 if not self._password:
                     # 没记录到密码（极端情况）：只能回密码屏重填
                     return await self.async_step_password(None)
-                await client.password_login(self._mobile, self._password)
+                await self._async_with_retry(
+                    lambda client: client.password_login(self._mobile, self._password)
+                )
             elif step == "sms":
                 # 拦在「下发验证码」这一步：重新下发，然后正常去填码
-                await client.sms_send(self._mobile)
+                await self._async_with_retry(lambda client: client.sms_send(self._mobile))
                 return await self.async_step_sms_code(None)
             else:
                 if not self._last_code:
                     # 没记录到验证码：回验证码屏重新填
                     return await self.async_step_sms_code(None)
-                await client.sms_login(
-                    self._mobile, self._last_code, sms_sid=self._sms_sid
+                await self._async_with_retry(
+                    lambda client: client.sms_login(
+                        self._mobile, self._last_code, sms_sid=self._sms_sid
+                    )
                 )
             await self._async_collect_devices()
         except NeedVerify as err:

@@ -150,19 +150,6 @@ class FakeClient:
         self.sid = "sid-1"
         self.auth_info: dict[str, Any] | None = {"accessToken": "token"}
 
-    def update_cookies(self, cookies: dict[str, str]) -> None:
-        """与真实 MtopClient 同语义：只并入票据，设备指纹保持不变（cna 丢弃）。"""
-        for name, value in (cookies or {}).items():
-            if not name or not str(value).strip():
-                continue
-            if name.strip().lower() == "cna":
-                continue
-            self.cookies[name] = str(value).strip()
-
-    @property
-    def has_verify_pass(self) -> bool:
-        return bool(self.cookies.get("x5sec"))
-
     async def sms_send(self, mobile: str, **kwargs):
         self.mobile = mobile
         return {"smsSid": "sms-1", "codeLength": 6}
@@ -371,27 +358,32 @@ async def test_config_flow() -> None:
             str([str(k) for k in result["data_schema"].schema]),
         )
 
-        # 勾选已验证 → 新界面 verify_cookie（自动带出本次登录的 Cookie）
+        # 勾选已验证 → 第二屏：没有任何输入项，只显示本机浏览器状态 + 提交
         result = await flow5.async_step_verify({"verified": True})
         check(
-            "勾选已完成验证 → 进入新界面 verify_cookie",
+            "勾选已完成验证 → 进入第二屏 verify_cookie",
             result["step_id"] == "verify_cookie",
             str(result.get("step_id")),
         )
         check(
-            "新界面自动带出本次登录的 Cookie",
-            int(result["description_placeholders"].get("count", "0")) >= 2,
+            "第二屏不再有 Cookie / x5sec 输入框",
+            set(result["data_schema"].schema) == set(),
+            str([str(k) for k in result["data_schema"].schema]),
+        )
+        check(
+            "第二屏显示本机浏览器状态",
+            "浏览器" in result["description_placeholders"].get("browser", ""),
             str(result["description_placeholders"]),
         )
-        result = await flow5.async_step_verify_cookie({"x5sec": "abc123"})
+        # flow5 是「下发验证码」这一步被拦：提交后重新下发，仍被拦就原地报原因
+        result = await flow5.async_step_verify_cookie({})
         check(
-            "补 x5sec 后重试仍被拒 → 回到验证页并说明原因",
-            result["step_id"] == "verify"
-            and result["errors"].get("base") == "verify_still_blocked",
+            "第二屏提交 → 重新下发短信又被拦，回验证页报原因（不跳回登录菜单）",
+            result["step_id"] == "verify" and result["errors"].get("base") == "verify_still_blocked",
             f'{result.get("step_id")} / {result.get("errors")}',
         )
 
-        # 密码登录被风控：复用记住的密码，走 verify_cookie 直接登录，不跳回密码屏
+        # 密码登录被风控：第二屏提交 → 复用记住的密码重新登录
         flow5d = build_flow(config_flow.TmallGenieConfigFlow, hass, flow_id="flow-5d")
         active["client"] = FakeClient(devices)
         flow5d._client = active["client"]
@@ -402,50 +394,62 @@ async def test_config_flow() -> None:
         check("密码重试 → 先到 verify_cookie", result["step_id"] == "verify_cookie", str(result.get("step_id")))
         result = await flow5d.async_step_verify_cookie({})
         check(
-            "密码重试 → 复用密码直接登录成功，不跳回密码屏",
+            "密码重试 → 复用密码重新登录成功，不跳回密码屏",
             result["step_id"] == "devices",
             f'{result.get("step_id")} / {result.get("errors")}',
         )
 
-        # 「把设备指纹换成浏览器会话」：没 x5sec 永远被拦，带上浏览器 Cookie 才闭环
-        class GateClient(FakeClient):
+        # 一直拦：v1.3.2 机制最多「换一次设备指纹再试」，仍拦就原地报错
+        class AlwaysBlock(FakeClient):
             async def sms_login(self, mobile: str, code: str, **kwargs):
-                if not self.cookies.get("x5sec"):
-                    raise api.NeedVerify("风控", "https://bixi.alicdn.com/punish")
-                return await super().sms_login(mobile, code, **kwargs)
+                raise api.NeedVerify("风控", "https://bixi.alicdn.com/punish")
 
         flow5e = build_flow(config_flow.TmallGenieConfigFlow, hass, flow_id="flow-5e")
-        gc = GateClient(devices)
-        flow5e._client = gc
-        active["client"] = gc
+        ab = AlwaysBlock(devices)
+        flow5e._client = ab
+        active["client"] = ab
         flow5e._mobile = "13800000000"
         flow5e._retry_step = "sms_code"
         flow5e._last_code = "123456"
-        flow5e._sms_sid = "sid-gate"
         await flow5e.async_step_verify({"verified": True})
         result = await flow5e.async_step_verify_cookie({})
         check(
-            "没带浏览器 Cookie → 仍被拦在验证页",
-            result["errors"].get("base") == "verify_still_blocked",
-            str(result.get("errors")),
+            "持续被拦 → 回验证页并提示 verify_still_blocked",
+            result["step_id"] == "verify" and result["errors"].get("base") == "verify_still_blocked",
+            f'{result.get("step_id")} / {result.get("errors")}',
         )
-        result = await flow5e.async_step_verify_cookie(
-            {"verify_cookie": "x5sec=abc123; cna=ABCDEF0123456789; _m_h5_tk=tk_123; unb=22386805"}
-        )
-        check("并入浏览器 Cookie → x5sec 到位", gc.cookies.get("x5sec") == "abc123", str(gc.cookies.get("x5sec")))
+        check("没有把浏览器 Cookie 塞进请求", "x5sec" not in ab.cookies, str(ab.cookies))
+
+        # 换设备指纹就能过：第一次被拦、第二次放行（模拟 App「再点一次登录」）
+        class RetryByFingerprint(FakeClient):
+            def __init__(self, devices: list[dict[str, Any]]) -> None:
+                super().__init__(devices)
+                self.attempts = 0
+
+            async def sms_login(self, mobile: str, code: str, **kwargs):
+                self.attempts += 1
+                if self.attempts == 1:
+                    raise api.NeedVerify("风控", "https://bixi.alicdn.com/punish")
+                return await super().sms_login(mobile, code, **kwargs)
+
+        flow5f = build_flow(config_flow.TmallGenieConfigFlow, hass, flow_id="flow-5f")
+        rb = RetryByFingerprint(devices)
+        flow5f._client = rb
+        active["client"] = rb
+        flow5f._mobile = "13800000000"
+        flow5f._retry_step = "sms_code"
+        flow5f._last_code = "123456"
+        flow5f._sms_sid = "sid-retry"
+        await flow5f.async_step_verify({"verified": True})
+        result = await flow5f.async_step_verify_cookie({})
         check(
-            "并入浏览器 Cookie → 设备指纹仍是集成自己那套（cna 不生效）",
-            gc.utdid != "ABCDEF0123456789" and gc.utdid.startswith("A"),
-            str(gc.utdid),
-        )
-        check("并入浏览器 Cookie → cna 不写进请求", "cna" not in gc.cookies, str(gc.cookies))
-        check(
-            "带上 x5sec 重试 → 通过风控进入选设备",
+            "换一次设备指纹后登录成功 → 进入选设备",
             result["step_id"] == "devices",
             f'{result.get("step_id")} / {result.get("errors")}',
         )
+        check("确实重试过一次", rb.attempts == 2, str(rb.attempts))
 
-        # 全自动：本机浏览器里有新鲜 x5sec → 进 verify_cookie 屏直接重放，用户什么都不用粘
+        # 浏览器票据只用于界面显示，不参与请求
         def make_x5(ts: int) -> str:
             payload = {"t": ts, "s;2": "166f0b8c92137387", "aserver;3": "0|CI+hwtkGEO2wo8j5"}
             return json.dumps(payload, separators=(",", ":")).encode("utf-8").hex()
@@ -454,72 +458,53 @@ async def test_config_flow() -> None:
         fresh_jar = {
             "cna": "XsW2I7gkGiwBASQJilXD3a21",
             "_m_h5_tk": "auto_1700000000",
-            "_m_h5_tk_enc": "enc-auto",
             "unb": "22386805",
             "x5sec": make_x5(now - 120),
         }
         config_flow.collect_taobao_cookies = lambda: (fresh_jar, "Firefox（测试 profile）")
-        flow5f = build_flow(config_flow.TmallGenieConfigFlow, hass, flow_id="flow-5f")
-        gc2 = GateClient(devices)
-        flow5f._client = gc2
-        active["client"] = gc2
-        flow5f._mobile = "13800000000"
-        before_utdid = gc2.utdid
-        flow5f._retry_step = "sms_code"
-        flow5f._last_code = "123456"
-        flow5f._sms_sid = "sid-auto"
-        result = await flow5f.async_step_verify({"verified": True})
-        check(
-            "本机浏览器有新鲜票 → 不出现表单，直接登录到选设备",
-            result["step_id"] == "devices",
-            f'{result.get("step_id")} / {result.get("errors")}',
-        )
-        check(
-            "自动读票 → 设备指纹保持不变（不被 cna 覆盖）",
-            gc2.utdid == before_utdid and not gc2.utdid.startswith("XsW2"),
-            str(gc2.utdid),
-        )
-        check("自动读票 → x5sec 已并入客户端", gc2.cookies.get("x5sec") == fresh_jar["x5sec"])
-
-        # 票过期（超出 8 小时）→ 不自动重放，停在表单并把票预填、注明偏旧
-        stale = {"x5sec": make_x5(now - 40 * 3600), "cna": "XsW2I7gkGiwBASQJilXD3a21"}
-        config_flow.collect_taobao_cookies = lambda: (stale, "Firefox（测试 profile）")
         flow5g = build_flow(config_flow.TmallGenieConfigFlow, hass, flow_id="flow-5g")
-        gc3 = GateClient(devices)
+        gc3 = FakeClient(devices)
         flow5g._client = gc3
         active["client"] = gc3
         flow5g._mobile = "13800000000"
-        flow5g._retry_step = "sms_code"
-        flow5g._last_code = "123456"
         result = await flow5g.async_step_verify({"verified": True})
-        check("过期票 → 停在 verify_cookie 表单", result["step_id"] == "verify_cookie", str(result.get("step_id")))
         check(
-            "过期票 → 说明里提示偏旧",
-            "偏旧" in result["description_placeholders"].get("browser", ""),
-            str(result["description_placeholders"].get("browser")),
+            "浏览器有新鲜票 → 界面照旧显示（不自动登录）",
+            result["step_id"] == "verify_cookie"
+            and "签发于" in result["description_placeholders"].get("browser", ""),
+            f'{result.get("step_id")} / {result["description_placeholders"].get("browser")}',
         )
-        check(
-            "过期票 → 表单里 x5sec 标为已带上（预填）",
-            result["description_placeholders"].get("has_x5sec") == "已带上",
-            str(result["description_placeholders"].get("has_x5sec")),
-        )
+        check("票据不写进客户端 Cookie", "x5sec" not in gc3.cookies, str(gc3.cookies))
 
-        # 读不到浏览器 → 说明里讲清楚，仍可手工粘
-        config_flow.collect_taobao_cookies = lambda: ({}, "")
+        stale = {"x5sec": make_x5(now - 40 * 3600)}
+        config_flow.collect_taobao_cookies = lambda: (stale, "Firefox（测试 profile）")
         flow5h = build_flow(config_flow.TmallGenieConfigFlow, hass, flow_id="flow-5h")
-        gc4 = GateClient(devices)
+        gc4 = FakeClient(devices)
         flow5h._client = gc4
         active["client"] = gc4
         flow5h._mobile = "13800000000"
-        flow5h._retry_step = "sms_code"
-        flow5h._last_code = "123456"
         result = await flow5h.async_step_verify({"verified": True})
         check(
-            "读不到浏览器 → 表单里提示没找到",
-            "没在本机找到浏览器 Cookie" in result["description_placeholders"].get("browser", ""),
+            "过期票 → 界面提示偏旧",
+            "偏旧" in result["description_placeholders"].get("browser", ""),
             str(result["description_placeholders"].get("browser")),
         )
+
         config_flow.collect_taobao_cookies = lambda: ({}, "")
+        flow5i = build_flow(config_flow.TmallGenieConfigFlow, hass, flow_id="flow-5i")
+        flow5i._client = FakeClient(devices)
+        active["client"] = flow5i._client
+        flow5i._mobile = "13800000000"
+        result = await flow5i.async_step_verify({"verified": True})
+        check(
+            "读不到浏览器 → 界面提示没找到",
+            "没在本机找到" in result["description_placeholders"].get("browser", ""),
+            str(result["description_placeholders"].get("browser")),
+        )
+        check(
+            "api 不再提供 Cookie 并入能力（回到 v1.3.2）",
+            not hasattr(api.MtopClient, "update_cookies"),
+        )
 
         # 风控：pureDenyWait 直接拒绝（没有滑块可解）
         class DenyClient(FakeClient):

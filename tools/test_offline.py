@@ -126,11 +126,13 @@ def test_device_fingerprint() -> None:
     check("浏览器 cna 不算自产指纹", not api.is_own_utdid("XsW2I7gkGiwBASQJilXD3a21"))
 
     client = api.MtopClient(None, cookies={"cookie2": "c", "_m_h5_tk": "tk_1"}, utdid=own)
-    client.update_cookies({"x5sec": "abc", "cna": "XsW2I7gkGiwBASQJilXD3a21", "_m_h5_tk": "tk_2"})
     check("utdid 保持原值", client.utdid == own, client.utdid)
-    check("x5sec 已并入", client.cookies.get("x5sec") == "abc")
-    check("签名 token 已更新", client.cookies.get("_m_h5_tk") == "tk_2")
-    check("cna 不写进请求", "cna" not in client.cookies, str(client.cookies))
+    check("不再提供并入浏览器 Cookie 的能力（v1.3.2）", not hasattr(client, "update_cookies"))
+    check("也不再提供 x5sec 判定", not hasattr(client, "has_verify_pass"))
+    check(
+        "自己这轮拿到的 x5sec 仍可随会话带进请求",
+        api.MtopClient(None, cookies={"x5sec": "abc"}, utdid=own).cookies.get("x5sec") == "abc",
+    )
 
     polluted = "XsW2I7gkGiwBASQJilXD3a21"
     fixed = api.MtopClient(None, cookies={"cna": polluted}, utdid=polluted)
@@ -383,11 +385,30 @@ def test_all_profiles_shape() -> None:
         check(f"档案 {profile.id} 有匹配条件", matched)
 
 
+def test_verify_url() -> None:
+    section("风控验证地址")
+    raw = (
+        "https://h5api.m.taobao.com:443//h5/mtop.taobao.mloginService.smsSend/1.0/"
+        "_____tmd_____/punish?x5step=2&action=captcha&pureCaptcha=true"
+    )
+    url = api.clean_verify_url(raw)
+    check("去掉默认端口 :443", ":443" not in url, url)
+    check("路径里的双斜杠被收成一条", "com//" not in url and "/h5/mtop" in url, url)
+    check("查询串原样保留", "action=captcha" in url and "x5step=2" in url, url)
+    check("None 不炸", api.clean_verify_url(None) is None)
+    check(
+        "异常时（风控地址被清洗过）也可直接点开",
+        api.clean_verify_url("http://a.com:80/x//y") == "http://a.com/x/y",
+        api.clean_verify_url("http://a.com:80/x//y"),
+    )
+
+
 def main() -> int:
     print(f"集成目录：{PKG_DIR}")
     test_sign()
     test_rsa()
     test_cookie()
+    test_verify_url()
     test_device_fingerprint()
     test_auth_info_import()
     test_device()
