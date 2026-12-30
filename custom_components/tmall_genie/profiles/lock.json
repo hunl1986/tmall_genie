@@ -1,0 +1,64 @@
+{
+  "id": "lock",
+  "name": "门锁",
+  "priority": 50,
+  "match": {
+    "dev_type_en": [
+      "lock",
+      "smartlock",
+      "doorlock"
+    ],
+    "dev_type": [
+      "门锁",
+      "智能锁",
+      "门锁"
+    ],
+    "keywords": [
+      "门锁",
+      "锁"
+    ]
+  },
+  "entities": [
+    {
+      "platform": "lock",
+      "key": "main",
+      "primary": true,
+      "on_off": {
+        "property": "powerstate",
+        "on": [
+          "on",
+          "1",
+          "true",
+          "open"
+        ],
+        "off": [
+          "off",
+          "0",
+          "false",
+          "close"
+        ]
+      },
+      "locked": [
+        "on",
+        "1",
+        "lock",
+        "locked"
+      ],
+      "unlocked": [
+        "off",
+        "0",
+        "unlock",
+        "unlocked"
+      ]
+    },
+    {
+      "platform": "sensor",
+      "key": "battery",
+      "name": "电量",
+      "property": "batteryPercentage",
+      "unit": "％",
+      "device_class": "battery",
+      "optional": true
+    }
+  ]
+}

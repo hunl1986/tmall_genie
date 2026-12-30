@@ -1,0 +1,45 @@
+{
+  "id": "sensor_water",
+  "name": "水浸传感器",
+  "priority": 46,
+  "match": {
+    "dev_type_en": [
+      "watersensor",
+      "waterleak",
+      "floodsensor"
+    ],
+    "dev_type": [
+      "水浸传感器",
+      "漏水传感器"
+    ],
+    "keywords": [
+      "水浸",
+      "漏水"
+    ]
+  },
+  "entities": [
+    {
+      "platform": "binary_sensor",
+      "key": "leak",
+      "name": "漏水",
+      "primary": true,
+      "property": "waterLeak",
+      "device_class": "moisture",
+      "on": [
+        "1",
+        "on",
+        "true",
+        "leak"
+      ]
+    },
+    {
+      "platform": "sensor",
+      "key": "battery",
+      "name": "电量",
+      "property": "batteryPercentage",
+      "unit": "％",
+      "device_class": "battery",
+      "optional": true
+    }
+  ]
+}

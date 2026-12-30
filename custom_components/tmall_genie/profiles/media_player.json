@@ -1,0 +1,57 @@
+{
+  "id": "media_player",
+  "name": "音箱/电视",
+  "priority": 30,
+  "match": {
+    "dev_type_en": [
+      "speaker",
+      "tv",
+      "television",
+      "mediaplayer",
+      "soundbar",
+      "projector"
+    ],
+    "dev_type": [
+      "音箱",
+      "智能音箱",
+      "电视",
+      "投影仪",
+      "回音壁"
+    ],
+    "keywords": [
+      "音箱",
+      "电视",
+      "投影"
+    ]
+  },
+  "entities": [
+    {
+      "platform": "media_player",
+      "key": "main",
+      "primary": true,
+      "on_off": {
+        "property": "powerstate",
+        "on": [
+          "on",
+          "1",
+          "true",
+          "open"
+        ],
+        "off": [
+          "off",
+          "0",
+          "false",
+          "close"
+        ]
+      },
+      "volume": {
+        "property": "volume",
+        "min": 0,
+        "max": 100
+      },
+      "mute": {
+        "property": "mute"
+      }
+    }
+  ]
+}

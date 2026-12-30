@@ -1,0 +1,51 @@
+{
+  "id": "humidifier",
+  "name": "加湿器",
+  "priority": 45,
+  "match": {
+    "dev_type_en": [
+      "humidifier",
+      "dehumidifier"
+    ],
+    "dev_type": [
+      "加湿器",
+      "除湿机",
+      "加湿"
+    ],
+    "keywords": [
+      "加湿",
+      "除湿"
+    ]
+  },
+  "entities": [
+    {
+      "platform": "humidifier",
+      "key": "main",
+      "primary": true,
+      "on_off": {
+        "property": "powerstate",
+        "on": [
+          "on",
+          "1",
+          "true",
+          "open"
+        ],
+        "off": [
+          "off",
+          "0",
+          "false",
+          "close"
+        ]
+      },
+      "target_humidity": {
+        "property": "humidity",
+        "min": 30,
+        "max": 80,
+        "step": 5
+      },
+      "current_humidity": {
+        "property": "currentHumidity"
+      }
+    }
+  ]
+}

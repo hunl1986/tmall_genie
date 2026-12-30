@@ -1,0 +1,65 @@
+{
+  "id": "switch",
+  "name": "开关/插座",
+  "priority": 40,
+  "match": {
+    "dev_type_en": [
+      "switch",
+      "plug",
+      "socket",
+      "relay",
+      "outlet"
+    ],
+    "dev_type": [
+      "开关",
+      "插座",
+      "继电器",
+      "排插",
+      "墙壁开关"
+    ],
+    "keywords": [
+      "开关",
+      "插座"
+    ]
+  },
+  "entities": [
+    {
+      "platform": "switch",
+      "key": "main",
+      "primary": true,
+      "on_off": {
+        "property": "powerstate",
+        "on": [
+          "on",
+          "1",
+          "true",
+          "open"
+        ],
+        "off": [
+          "off",
+          "0",
+          "false",
+          "close"
+        ]
+      }
+    },
+    {
+      "platform": "sensor",
+      "key": "power",
+      "name": "功率",
+      "property": "power",
+      "unit": "W",
+      "device_class": "power",
+      "optional": true
+    },
+    {
+      "platform": "sensor",
+      "key": "energy",
+      "name": "电量统计",
+      "property": "energy",
+      "unit": "kWh",
+      "device_class": "energy",
+      "optional": true
+    }
+  ]
+}

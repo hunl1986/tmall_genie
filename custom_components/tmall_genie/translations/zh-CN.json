@@ -1,0 +1,226 @@
+{
+  "title": "天猫精灵",
+  "config": {
+    "flow_title": "天猫精灵（{name}）",
+    "step": {
+      "user": {
+        "title": "添加天猫精灵账号",
+        "description": "选择登录方式，三种方式都按天猫精灵 App 的流程走：\n· 账号密码登录：填手机号 + 密码，最省事；\n· 短信验证码登录：先填手机号下发验证码，再填收到的 6 位数字；\n· 粘贴设备令牌（authInfo）：淘宝风控拦下登录时用，在电脑上跑 tools\\login_helper.ps1 会自动登录并把令牌复制到剪贴板。",
+        "menu_options": {
+          "sms": "短信验证码登录",
+          "password": "账号密码登录",
+          "authinfo": "粘贴设备令牌（authInfo）",
+          "cookie": "导入淘宝 Cookie"
+        }
+      },
+      "verify": {
+        "title": "需要完成淘宝安全验证",
+        "description": "淘宝风控拦下了这次登录，需要先在新页面里完成安全验证（可能出现「向右滑动」滑块）。\n\n{link}\n\n当前手机号：{mobile}　验证类型：{mode}\n\n过完滑块/验证码后回到这里，勾选下面「已完成验证」并点提交：集成会自动从本机浏览器读取会话票据（x5sec + _m_h5_tk），直接完成登录，不用手工复制任何东西。**发请求的设备指纹始终用集成自己那套，不会改成浏览器那台设备**。",
+        "data": {
+          "verified": "已完成验证"
+        },
+        "data_description": {
+          "verified": "我已经在新页面里通过了验证，继续下一步（集成会自动读取本机浏览器的会话票据）。"
+        }
+      },
+      "cookie": {
+        "title": "导入淘宝 Cookie",
+        "description": "导入浏览器里已登录淘宝的 Cookie。Cookie 只影响「控制」链路，设备列表与设备档案只认 authInfo。",
+        "data": {
+          "mobile": "手机号码",
+          "cookie_text": "淘宝 Cookie"
+        },
+        "data_description": {
+          "mobile": "11 位手机号，用作条目名称",
+          "cookie_text": "浏览器开发者工具 → 网络请求 → 请求头里的 cookie 一整段"
+        }
+      },
+      "devices": {
+        "title": "选择设备",
+        "description": "已登录 {mobile}，从「精灵家-全部设备」里找到 {count} 台设备。\n勾选要接入 Home Assistant 的设备（可多选），它们会挂在同一个「天猫精灵（手机号）」条目下。",
+        "data": {
+          "devices": "设备列表"
+        },
+        "data_description": {
+          "devices": "可多选。同一手机号下的设备都会挂在这一个条目里，显示为「别名（型号）」"
+        }
+      },
+      "authinfo": {
+        "title": "粘贴设备令牌（authInfo）",
+        "description": "设备令牌（authInfo）由官方 App 签发，粘贴一次可长期复用。\n自动获取：在电脑上执行 tools\\login_helper.ps1，结束后令牌已在剪贴板，直接 Ctrl+V。\n手动获取：模拟器里登录 App 后，用 tools\\emulator\\grab_authinfo.py 从内存抓取。",
+        "data": {
+          "mobile": "手机号码",
+          "authinfo_text": "设备令牌（authInfo JSON）"
+        },
+        "data_description": {
+          "mobile": "11 位手机号，用作条目名称",
+          "authinfo_text": "粘贴包含 accessToken 的 JSON，例如 {\"accessToken\":\"…\",\"userId\":\"…\"}"
+        }
+      },
+      "sms": {
+        "title": "短信验证码登录（第 1 步，共 2 步）",
+        "description": "输入天猫精灵 App 登录用的手机号，提交后天猫精灵会下发 6 位短信验证码。\n当前手机号：{mobile}",
+        "data": {
+          "mobile": "手机号码"
+        },
+        "data_description": {
+          "mobile": "11 位手机号，例如 13800138000"
+        }
+      },
+      "sms_code": {
+        "title": "短信验证码登录（第 2 步，共 2 步）",
+        "description": "验证码已下发到 {mobile}，把收到的 6 位数字填进来提交即可完成登录。\n没收到就返回上一步重新获取（验证码 5 分钟内有效）。",
+        "data": {
+          "code": "短信验证码"
+        },
+        "data_description": {
+          "code": "手机收到的 6 位数字"
+        }
+      },
+      "password": {
+        "title": "账号密码登录",
+        "description": "手机号 + 淘宝登录密码。密码按 App 的做法 RSA 加密后提交，不会明文保存。\n当前手机号：{mobile}",
+        "data": {
+          "mobile": "手机号码",
+          "password": "登录密码"
+        },
+        "data_description": {
+          "mobile": "11 位手机号",
+          "password": "淘宝 / 天猫精灵账号的登录密码"
+        }
+      },
+      "verify_cookie": {
+        "title": "自动读取验证票据，完成登录",
+        "description": "本机浏览器：{browser}\n\n已合并 {count} 项会话票据（x5sec：{has_x5sec}）。设备指纹保持集成自己那套不变。\n\n票是新鲜的会**直接登录**，能停在这一屏说明自动登录没成，通常是 x5sec 已过期或浏览器换了会话。处理办法：回浏览器重新登录淘宝、过一次滑块，再点一次提交；也可以用下面两栏手工覆盖。",
+        "data": {
+          "verify_cookie": "Cookie（已自动填入，可覆盖）",
+          "x5sec": "x5sec（可选，只填值）"
+        },
+        "data_description": {
+          "verify_cookie": "已经填好「本次登录拿到的 + 本机浏览器读到的」会话票据，浏览器的 cna（设备号）会被丢弃、不参与请求；要换一套就整段覆盖粘贴（_m_h5_tk、_m_h5_tk_enc、sgcookie、unb、cookie2、x5sec）。",
+          "x5sec": "只有单独的 x5sec 值时填这里，粘值本身即可，不用写 x5sec=。"
+        }
+      }
+    },
+    "error": {
+      "invalid_mobile": "手机号格式不对，请填 11 位手机号",
+      "sms_failed": "验证码下发失败，请稍后重试，或改用账号密码 / 设备令牌登录",
+      "code_sent": "验证码已发送，请填写收到的验证码后提交",
+      "invalid_code": "验证码错误或已过期，请重新获取",
+      "invalid_auth": "手机号或密码不对，也可以改用短信验证码登录",
+      "invalid_cookie": "Cookie 无效或已失效，请重新获取",
+      "cannot_connect": "连接淘宝 / 天猫精灵服务器失败，请检查网络后重试",
+      "no_device": "至少选择一台设备",
+      "too_many_devices": "一次选择的设备太多，请分批添加",
+      "verify_not_done": "请先在浏览器完成验证，再勾选「已完成验证」",
+      "need_verify": "登录态需要完成淘宝安全验证，请重新登录",
+      "invalid_auth_info": "设备令牌不可用，请确认粘贴的是 getAuthInfo 响应里的 data.model",
+      "empty_code": "请填写短信验证码",
+      "empty_password": "请填写登录密码",
+      "need_auth_info": "淘宝登录成功，但设备令牌只能由官方 App 签发，请在下面粘贴一次",
+      "verify_still_blocked": "服务端仍不认这套票据：通常是它已过期，或不是完成验证的那个会话。请在浏览器里重新登录淘宝、过一次滑块，然后再提交一次（集成会自动重读）；也可以把浏览器里整套票据覆盖粘贴到第一个框。",
+      "verify_denied": "淘宝直接拒绝了这次登录（没有滑块可解），只能等一段时间冷却、换网络后再试。",
+      "need_password": "需要账号密码才能重试：请回到账号密码登录屏重新登录一次。",
+      "need_code": "需要短信验证码才能重试：请重新获取并填写验证码。",
+      "browser_cookie_missing": "没在本机找到浏览器 Cookie：HA 可能不在本机运行（Docker/另一台机器），或浏览器用的是新版加密。请把浏览器 Cookie 粘贴到第一个框。"
+    },
+    "abort": {
+      "devices_added": "已把 {count} 台设备添加到「{title}」，无需新建条目",
+      "reauth_successful": "重新登录成功，「{title}」已更新为最新登录态",
+      "already_configured": "这个账号已经添加过了",
+      "import_not_supported": "不支持通过 YAML 导入，请在「添加集成」里登录"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "天猫精灵选项",
+        "description": "当前条目：{title}\n\n· 常规设置：轮询间隔、自动传感器、设备显示名风格\n· 设备：增删要接入的设备\n· 重新登录：换号或登录态失效时使用\n· 更新 authInfo：IoT 凭据过期时，粘贴 App 抓包得到的 authInfo",
+        "menu_options": {
+          "settings": "常规设置",
+          "devices": "增删设备",
+          "relogin": "重新登录",
+          "authinfo": "更新 authInfo"
+        }
+      },
+      "settings": {
+        "title": "常规设置",
+        "data": {
+          "scan_interval": "状态轮询间隔（秒）",
+          "auto_sensors": "自动补齐属性传感器",
+          "label_style": "设备显示名风格"
+        },
+        "data_description": {
+          "scan_interval": "默认 30 秒，范围 15–600 秒",
+          "auto_sensors": "把设备返回的、档案里没覆盖的属性自动做成传感器",
+          "label_style": "默认「别名（型号）」，与 App 里的显示方式一致"
+        },
+        "description": "轮询间隔越大越省云端配额；设备显示名默认与 App 一致（别名（型号））。"
+      },
+      "devices": {
+        "title": "增删设备",
+        "description": "当前账号下共有 {count} 台设备，取消勾选即从 Home Assistant 移除。{verify_line}",
+        "data": {
+          "devices": "设备列表"
+        },
+        "data_description": {
+          "devices": "取消勾选即从条目里移除（不会解绑设备）"
+        }
+      },
+      "relogin": {
+        "title": "重新登录",
+        "description": "登录态失效时用这里换号或重新登录：填手机号，验证码与密码二选一即可。",
+        "data": {
+          "mobile": "手机号码",
+          "code": "短信验证码",
+          "password": "账号密码（可选）"
+        },
+        "data_description": {
+          "mobile": "11 位手机号，也是条目名称里的号码",
+          "code": "手机收到的 6 位短信验证码",
+          "password": "淘宝 / 天猫精灵账号的登录密码（与验证码二选一）"
+        }
+      },
+      "authinfo": {
+        "title": "更新 authInfo",
+        "description": "IoT 凭据过期时，粘贴新的 authInfo（可用 tools\\login_helper.ps1 或 tools\\emulator\\grab_authinfo.py 自动获取）。",
+        "data": {
+          "authinfo_text": "设备令牌（authInfo）"
+        },
+        "data_description": {
+          "authinfo_text": "粘贴含 accessToken 的完整 JSON"
+        }
+      }
+    },
+    "error": {
+      "invalid_mobile": "手机号格式不对，请填 11 位手机号",
+      "code_sent": "验证码已发送，请填入验证码后提交",
+      "invalid_code": "验证码错误或已过期",
+      "invalid_auth": "账号或密码错误",
+      "cannot_connect": "连接服务器失败，请检查网络",
+      "no_device": "至少保留一台设备",
+      "need_verify": "需要完成淘宝安全验证：{url}",
+      "invalid_auth_info": "authInfo 不可用：请确认粘贴的是 getAuthInfo 响应的 data.model"
+    }
+  },
+  "services": {
+    "send_property": {
+      "name": "下发设备属性",
+      "description": "向天猫精灵设备下发任意属性（调试与自定义场景用）。",
+      "fields": {
+        "device_id": {
+          "name": "设备 ID",
+          "description": "天猫精灵的设备 ID（devId）"
+        },
+        "properties": {
+          "name": "属性",
+          "description": "属性字典，例如 {\"powerstate\": \"on\"}"
+        }
+      }
+    },
+    "refresh": {
+      "name": "刷新状态",
+      "description": "立即刷新账号下所有设备的状态。"
+    }
+  }
+}

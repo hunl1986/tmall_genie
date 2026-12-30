@@ -1,0 +1,55 @@
+{
+  "id": "cover",
+  "name": "窗帘",
+  "priority": 50,
+  "match": {
+    "dev_type_en": [
+      "curtain",
+      "windowcovering",
+      "blind",
+      "shutter",
+      "clothesrack"
+    ],
+    "dev_type": [
+      "窗帘",
+      "卷帘",
+      "百叶窗",
+      "晾衣架",
+      "开合帘"
+    ],
+    "keywords": [
+      "窗帘",
+      "帘",
+      "晾衣"
+    ]
+  },
+  "entities": [
+    {
+      "platform": "cover",
+      "key": "main",
+      "primary": true,
+      "position": {
+        "property": "position",
+        "min": 0,
+        "max": 100,
+        "closed": 0,
+        "opened": 100
+      },
+      "on_off": {
+        "property": "powerstate",
+        "on": [
+          "on",
+          "1",
+          "true",
+          "open"
+        ],
+        "off": [
+          "off",
+          "0",
+          "false",
+          "close"
+        ]
+      }
+    }
+  ]
+}

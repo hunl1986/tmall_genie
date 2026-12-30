@@ -1,0 +1,16 @@
+send_property:
+  name: 下发设备属性
+  description: 向天猫精灵设备下发任意属性（调试与自定义场景用）。
+  fields:
+    device_id:
+      name: 设备 ID
+      description: 天猫精灵的设备 ID（devId）
+      example: "a1B2c3D4e5"
+    properties:
+      name: 属性
+      description: 属性字典，例如 {"powerstate": "on"}
+      example: {"powerstate": "on"}
+
+refresh:
+  name: 刷新状态
+  description: 立即刷新账号下所有设备的状态。

@@ -1,0 +1,65 @@
+{
+  "id": "light",
+  "name": "灯",
+  "priority": 50,
+  "match": {
+    "dev_type_en": [
+      "light",
+      "lightbulb",
+      "lamp",
+      "lightstrip",
+      "colorbulb"
+    ],
+    "dev_type": [
+      "灯",
+      "灯泡",
+      "吸顶灯",
+      "台灯",
+      "灯带",
+      "筒灯",
+      "射灯",
+      "氛围灯"
+    ],
+    "keywords": [
+      "灯"
+    ]
+  },
+  "entities": [
+    {
+      "platform": "light",
+      "key": "main",
+      "primary": true,
+      "on_off": {
+        "property": "powerstate",
+        "on": [
+          "on",
+          "1",
+          "true",
+          "open"
+        ],
+        "off": [
+          "off",
+          "0",
+          "false",
+          "close"
+        ]
+      },
+      "brightness": {
+        "property": "brightness",
+        "min": 1,
+        "max": 100
+      },
+      "color_temp": {
+        "property": "colorTemperature",
+        "min": 1000,
+        "max": 10000
+      },
+      "color": {
+        "property": "color"
+      },
+      "effects": {
+        "property": "mode"
+      }
+    }
+  ]
+}

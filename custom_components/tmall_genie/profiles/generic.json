@@ -1,0 +1,37 @@
+{
+  "id": "generic",
+  "name": "通用设备",
+  "priority": -100,
+  "match": {
+    "keywords": []
+  },
+  "entities": [
+    {
+      "platform": "switch",
+      "key": "main",
+      "primary": true,
+      "on_off": {
+        "property": "powerstate",
+        "on": [
+          "on",
+          "1",
+          "true",
+          "open"
+        ],
+        "off": [
+          "off",
+          "0",
+          "false",
+          "close"
+        ]
+      }
+    },
+    {
+      "platform": "sensor",
+      "key": "status",
+      "name": "运行状态",
+      "property": "workStatus",
+      "optional": true
+    }
+  ]
+}

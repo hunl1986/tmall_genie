@@ -1,0 +1,61 @@
+{
+  "id": "vacuum",
+  "name": "扫地机",
+  "priority": 50,
+  "match": {
+    "dev_type_en": [
+      "vacuum",
+      "robotcleaner",
+      "sweeper",
+      "cleaner",
+      "robot"
+    ],
+    "dev_type": [
+      "扫地机器人",
+      "扫地机",
+      "扫拖机器人",
+      "擦窗机器人"
+    ],
+    "keywords": [
+      "扫地",
+      "扫拖"
+    ]
+  },
+  "entities": [
+    {
+      "platform": "vacuum",
+      "key": "main",
+      "primary": true,
+      "on_off": {
+        "property": "powerstate",
+        "on": [
+          "on",
+          "1",
+          "true",
+          "open"
+        ],
+        "off": [
+          "off",
+          "0",
+          "false",
+          "close"
+        ]
+      },
+      "status": {
+        "property": "workStatus"
+      },
+      "fan_speed": {
+        "property": "cleanMode"
+      }
+    },
+    {
+      "platform": "sensor",
+      "key": "battery",
+      "name": "电量",
+      "property": "batteryPercentage",
+      "unit": "％",
+      "device_class": "battery",
+      "optional": true
+    }
+  ]
+}

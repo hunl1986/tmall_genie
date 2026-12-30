@@ -1,0 +1,47 @@
+{
+  "id": "sensor_contact",
+  "name": "门窗传感器",
+  "priority": 46,
+  "match": {
+    "dev_type_en": [
+      "contactsensor",
+      "doorwindow",
+      "magnet",
+      "doorsensor"
+    ],
+    "dev_type": [
+      "门窗传感器",
+      "门磁",
+      "门窗"
+    ],
+    "keywords": [
+      "门窗",
+      "门磁"
+    ]
+  },
+  "entities": [
+    {
+      "platform": "binary_sensor",
+      "key": "contact",
+      "name": "开合状态",
+      "primary": true,
+      "property": "contact",
+      "device_class": "door",
+      "on": [
+        "1",
+        "on",
+        "true",
+        "open"
+      ]
+    },
+    {
+      "platform": "sensor",
+      "key": "battery",
+      "name": "电量",
+      "property": "batteryPercentage",
+      "unit": "％",
+      "device_class": "battery",
+      "optional": true
+    }
+  ]
+}

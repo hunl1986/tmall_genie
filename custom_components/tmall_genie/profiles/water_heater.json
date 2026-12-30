@@ -1,0 +1,51 @@
+{
+  "id": "water_heater",
+  "name": "热水器",
+  "priority": 50,
+  "match": {
+    "dev_type_en": [
+      "waterheater",
+      "water_heater",
+      "heater"
+    ],
+    "dev_type": [
+      "热水器",
+      "电热水器",
+      "燃气热水器"
+    ],
+    "keywords": [
+      "热水器"
+    ]
+  },
+  "entities": [
+    {
+      "platform": "water_heater",
+      "key": "main",
+      "primary": true,
+      "on_off": {
+        "property": "powerstate",
+        "on": [
+          "on",
+          "1",
+          "true",
+          "open"
+        ],
+        "off": [
+          "off",
+          "0",
+          "false",
+          "close"
+        ]
+      },
+      "target_temp": {
+        "property": "temperature",
+        "min": 30,
+        "max": 75,
+        "step": 1
+      },
+      "current_temp": {
+        "property": "currentTemperature"
+      }
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "id": "climate",
+  "name": "空调",
+  "priority": 50,
+  "match": {
+    "dev_type_en": [
+      "airconditioner",
+      "air_conditioner",
+      "aircondition",
+      "climate",
+      "acpartner"
+    ],
+    "dev_type": [
+      "空调",
+      "空调伴侣",
+      "空气调节器"
+    ],
+    "keywords": [
+      "空调"
+    ]
+  },
+  "entities": [
+    {
+      "platform": "climate",
+      "key": "main",
+      "primary": true,
+      "on_off": {
+        "property": "powerstate",
+        "on": [
+          "on",
+          "1",
+          "true",
+          "open"
+        ],
+        "off": [
+          "off",
+          "0",
+          "false",
+          "close"
+        ]
+      },
+      "target_temp": {
+        "property": "temperature",
+        "min": 16,
+        "max": 32,
+        "step": 1
+      },
+      "current_temp": {
+        "property": "currentTemperature"
+      },
+      "mode": {
+        "property": "mode",
+        "options": {
+          "cool": [
+            "cool",
+            "cold",
+            "制冷",
+            "1"
+          ],
+          "heat": [
+            "heat",
+            "hot",
+            "制热",
+            "2"
+          ],
+          "auto": [
+            "auto",
+            "自动",
+            "0"
+          ],
+          "dry": [
+            "dry",
+            "dehumidify",
+            "除湿",
+            "3"
+          ],
+          "fan_only": [
+            "fan",
+            "wind",
+            "送风",
+            "4"
+          ]
+        }
+      },
+      "fan_mode": {
+        "property": "windspeed",
+        "options": {
+          "auto": [
+            "auto",
+            "自动",
+            "0"
+          ],
+          "low": [
+            "low",
+            "1",
+            "低",
+            "低风"
+          ],
+          "middle": [
+            "middle",
+            "mid",
+            "2",
+            "中",
+            "中风"
+          ],
+          "high": [
+            "high",
+            "3",
+            "高",
+            "高风"
+          ]
+        }
+      },
+      "swing": {
+        "property": "swing"
+      }
+    }
+  ]
+}

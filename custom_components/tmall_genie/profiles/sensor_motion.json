@@ -1,0 +1,47 @@
+{
+  "id": "sensor_motion",
+  "name": "人体传感器",
+  "priority": 46,
+  "match": {
+    "dev_type_en": [
+      "motionsensor",
+      "motion",
+      "pirsensor",
+      "humanpresence"
+    ],
+    "dev_type": [
+      "人体传感器",
+      "红外传感器",
+      "人体感应"
+    ],
+    "keywords": [
+      "人体"
+    ]
+  },
+  "entities": [
+    {
+      "platform": "binary_sensor",
+      "key": "motion",
+      "name": "有人移动",
+      "primary": true,
+      "property": "motion",
+      "device_class": "motion",
+      "on": [
+        "1",
+        "on",
+        "true",
+        "motion",
+        "detected"
+      ]
+    },
+    {
+      "platform": "sensor",
+      "key": "battery",
+      "name": "电量",
+      "property": "batteryPercentage",
+      "unit": "％",
+      "device_class": "battery",
+      "optional": true
+    }
+  ]
+}

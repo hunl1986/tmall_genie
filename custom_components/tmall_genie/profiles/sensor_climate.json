@@ -1,0 +1,53 @@
+{
+  "id": "sensor_climate",
+  "name": "温湿度传感器",
+  "priority": 45,
+  "match": {
+    "dev_type_en": [
+      "temphumiditysensor",
+      "thsensor",
+      "temperaturesensor",
+      "humiditysensor",
+      "sensor"
+    ],
+    "dev_type": [
+      "温湿度传感器",
+      "温湿度计",
+      "温度传感器",
+      "湿度传感器"
+    ],
+    "keywords": [
+      "温湿度",
+      "温度计"
+    ]
+  },
+  "entities": [
+    {
+      "platform": "sensor",
+      "key": "temp",
+      "name": "温度",
+      "property": "currentTemperature",
+      "unit": "°C",
+      "device_class": "temperature",
+      "optional": true
+    },
+    {
+      "platform": "sensor",
+      "key": "humidity",
+      "name": "湿度",
+      "property": "currentHumidity",
+      "unit": "％",
+      "device_class": "humidity",
+      "optional": true
+    },
+    {
+      "platform": "sensor",
+      "key": "battery",
+      "name": "电量",
+      "property": "batteryPercentage",
+      "unit": "％",
+      "device_class": "battery",
+      "optional": true
+    }
+  ]
+}

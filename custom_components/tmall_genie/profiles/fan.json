@@ -1,0 +1,91 @@
+{
+  "id": "fan",
+  "name": "风扇/净化器",
+  "priority": 45,
+  "match": {
+    "dev_type_en": [
+      "fan",
+      "airsupply",
+      "purifier",
+      "airpurifier",
+      "freshair"
+    ],
+    "dev_type": [
+      "风扇",
+      "塔扇",
+      "循环扇",
+      "净化器",
+      "空气净化器",
+      "新风机"
+    ],
+    "keywords": [
+      "风扇",
+      "净化",
+      "新风"
+    ]
+  },
+  "entities": [
+    {
+      "platform": "fan",
+      "key": "main",
+      "primary": true,
+      "on_off": {
+        "property": "powerstate",
+        "on": [
+          "on",
+          "1",
+          "true",
+          "open"
+        ],
+        "off": [
+          "off",
+          "0",
+          "false",
+          "close"
+        ]
+      },
+      "percentage": {
+        "property": "brightness",
+        "min": 1,
+        "max": 100
+      },
+      "preset": {
+        "property": "windspeed",
+        "options": {
+          "sleep": [
+            "sleep",
+            "睡眠",
+            "1"
+          ],
+          "nature": [
+            "nature",
+            "自然风",
+            "2"
+          ],
+          "strong": [
+            "strong",
+            "强劲",
+            "3"
+          ]
+        }
+      }
+    },
+    {
+      "platform": "sensor",
+      "key": "pm25",
+      "name": "PM2.5",
+      "property": "pm25",
+      "unit": "µg/m³",
+      "device_class": "pm25",
+      "optional": true
+    },
+    {
+      "platform": "sensor",
+      "key": "filter",
+      "name": "滤芯寿命",
+      "property": "filterLife",
+      "unit": "％",
+      "optional": true
+    }
+  ]
+}

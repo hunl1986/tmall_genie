@@ -1,0 +1,48 @@
+{
+  "id": "sensor_smoke",
+  "name": "烟雾/燃气报警器",
+  "priority": 46,
+  "match": {
+    "dev_type_en": [
+      "smokesensor",
+      "smoke",
+      "gassensor",
+      "gasdetector"
+    ],
+    "dev_type": [
+      "烟雾报警器",
+      "燃气报警器",
+      "烟感"
+    ],
+    "keywords": [
+      "烟雾",
+      "燃气",
+      "烟感"
+    ]
+  },
+  "entities": [
+    {
+      "platform": "binary_sensor",
+      "key": "alarm",
+      "name": "报警",
+      "primary": true,
+      "property": "alarm",
+      "device_class": "smoke",
+      "on": [
+        "1",
+        "on",
+        "true",
+        "alarm"
+      ]
+    },
+    {
+      "platform": "sensor",
+      "key": "battery",
+      "name": "电量",
+      "property": "batteryPercentage",
+      "unit": "％",
+      "device_class": "battery",
+      "optional": true
+    }
+  ]
+}
